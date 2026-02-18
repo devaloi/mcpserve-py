@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mcpserve-py": {
+      "command": "python",
+      "args": ["-m", "mcpserve_py"],
+      "env": {
+        "MCPSERVE_DATA_DIR": "./data",
+        "MCPSERVE_DB_PATH": "./data/mcpserve.db",
+        "MCPSERVE_LOG_LEVEL": "INFO"
+      }
+    }
+  }
+}
