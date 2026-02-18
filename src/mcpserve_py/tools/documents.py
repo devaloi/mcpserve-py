@@ -1,0 +1,211 @@
+"""Document tools with YAML frontmatter storage."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from mcpserve_py.tools.registry import ToolRegistry
+
+
+def _slugify(title: str) -> str:
+    """Convert a title to a filename-safe slug."""
+    slug = title.lower().strip()
+    slug = re.sub(r"[^\w\s-]", "", slug)
+    slug = re.sub(r"[\s_]+", "-", slug)
+    slug = re.sub(r"-+", "-", slug)
+    return slug.strip("-")
+
+
+def _parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
+    """Parse YAML frontmatter from markdown text.
+
+    Returns (metadata, content) tuple.
+    """
+    if not text.startswith("---"):
+        return {}, text
+
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text
+
+    meta = yaml.safe_load(parts[1]) or {}
+    content = parts[2].strip()
+    return meta, content
+
+
+def _render_frontmatter(meta: dict[str, Any], content: str) -> str:
+    """Render metadata and content as markdown with YAML frontmatter."""
+    front = yaml.dump(meta, default_flow_style=False, sort_keys=False).strip()
+    return f"---\n{front}\n---\n\n{content}\n"
+
+
+class DocumentTools:
+    """Document CRUD and search tools backed by markdown files."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self._dir = data_dir / "documents"
+        self._dir.mkdir(parents=True, exist_ok=True)
+
+    def create_document(
+        self,
+        title: str,
+        content: str,
+        tags: list[str] | None = None,
+    ) -> str:
+        """Create a new document with YAML frontmatter."""
+        slug = _slugify(title)
+        if not slug:
+            raise ValueError("Title must produce a valid filename")
+
+        path = self._dir / f"{slug}.md"
+        if path.exists():
+            raise ValueError(f"Document already exists: {title}")
+
+        now = datetime.now(timezone.utc).isoformat()
+        meta: dict[str, Any] = {
+            "title": title,
+            "created": now,
+            "updated": now,
+        }
+        if tags:
+            meta["tags"] = tags
+
+        path.write_text(_render_frontmatter(meta, content), encoding="utf-8")
+        return json.dumps({"status": "created", "title": title, "slug": slug})
+
+    def read_document(self, title: str) -> str:
+        """Read a document by title."""
+        slug = _slugify(title)
+        path = self._dir / f"{slug}.md"
+
+        if not path.exists():
+            raise ValueError(f"Document not found: {title}")
+
+        text = path.read_text(encoding="utf-8")
+        meta, content = _parse_frontmatter(text)
+        return json.dumps({"title": meta.get("title", title), "content": content, **meta})
+
+    def list_documents(self, tag: str | None = None) -> str:
+        """List all documents, optionally filtered by tag."""
+        docs: list[dict[str, Any]] = []
+        for path in sorted(self._dir.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            meta, _ = _parse_frontmatter(text)
+            if tag and tag not in meta.get("tags", []):
+                continue
+            docs.append({
+                "title": meta.get("title", path.stem),
+                "slug": path.stem,
+                "tags": meta.get("tags", []),
+                "created": meta.get("created", ""),
+            })
+        return json.dumps(docs, indent=2)
+
+    def search_documents(self, query: str) -> str:
+        """Search documents by content and title."""
+        query_lower = query.lower()
+        results: list[dict[str, Any]] = []
+        for path in sorted(self._dir.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            if query_lower in text.lower():
+                meta, content = _parse_frontmatter(text)
+                # Find matching snippet
+                idx = content.lower().find(query_lower)
+                snippet = ""
+                if idx >= 0:
+                    start = max(0, idx - 50)
+                    end = min(len(content), idx + len(query) + 50)
+                    snippet = content[start:end]
+                results.append({
+                    "title": meta.get("title", path.stem),
+                    "slug": path.stem,
+                    "snippet": snippet,
+                })
+        return json.dumps(results, indent=2)
+
+    def get_document_content(self, title: str) -> str | None:
+        """Get raw document content for resource provider."""
+        slug = _slugify(title)
+        path = self._dir / f"{slug}.md"
+        if not path.exists():
+            return None
+        return path.read_text(encoding="utf-8")
+
+    def get_all_titles(self) -> list[str]:
+        """Get all document titles for resource listing."""
+        titles: list[str] = []
+        for path in sorted(self._dir.glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            meta, _ = _parse_frontmatter(text)
+            titles.append(meta.get("title", path.stem))
+        return titles
+
+
+def register_document_tools(registry: ToolRegistry, data_dir: Path) -> DocumentTools:
+    """Register all document tools with the registry."""
+    tools = DocumentTools(data_dir)
+
+    registry.register(
+        name="create_document",
+        description="Create a new markdown document with optional tags.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Document title"},
+                "content": {"type": "string", "description": "Markdown content"},
+                "tags": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional tags for categorization",
+                },
+            },
+            "required": ["title", "content"],
+        },
+        handler=tools.create_document,
+    )
+
+    registry.register(
+        name="read_document",
+        description="Read a document by its title.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Document title to read"},
+            },
+            "required": ["title"],
+        },
+        handler=tools.read_document,
+    )
+
+    registry.register(
+        name="list_documents",
+        description="List all documents, optionally filtered by tag.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "tag": {"type": "string", "description": "Optional tag to filter by"},
+            },
+        },
+        handler=tools.list_documents,
+    )
+
+    registry.register(
+        name="search_documents",
+        description="Search documents by content and title.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Search query string"},
+            },
+            "required": ["query"],
+        },
+        handler=tools.search_documents,
+    )
+
+    return tools
