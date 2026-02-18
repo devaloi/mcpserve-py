@@ -9,20 +9,20 @@ from zoneinfo import ZoneInfo
 from mcpserve_py.tools.registry import ToolRegistry
 
 
-def get_datetime(timezone_name: str | None = None) -> str:
+def get_datetime(tz_name: str | None = None) -> str:
     """Get the current date and time, optionally in a specific timezone."""
-    if timezone_name:
+    if tz_name:
         try:
-            tz = ZoneInfo(timezone_name)
+            tz = ZoneInfo(tz_name)
         except (KeyError, ValueError) as exc:
-            raise ValueError(f"Unknown timezone: {timezone_name}") from exc
+            raise ValueError(f"Unknown timezone: {tz_name}") from exc
         now = datetime.now(tz)
     else:
         now = datetime.now(timezone.utc)
 
     return json.dumps({
         "datetime": now.isoformat(),
-        "timezone": timezone_name or "UTC",
+        "timezone": tz_name or "UTC",
         "date": now.strftime("%Y-%m-%d"),
         "time": now.strftime("%H:%M:%S"),
         "unix_timestamp": int(now.timestamp()),
@@ -43,5 +43,5 @@ def register_system_tools(registry: ToolRegistry) -> None:
                 },
             },
         },
-        handler=lambda timezone=None: get_datetime(timezone),  # noqa: A006
+        handler=lambda timezone=None: get_datetime(timezone),
     )

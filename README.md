@@ -26,7 +26,7 @@ This server implements the MCP protocol from scratch using raw JSON-RPC 2.0 over
 
 ```bash
 # Clone and install
-git clone https://github.com/YOUR_USER/mcpserve-py.git
+git clone https://github.com/devaloi/mcpserve-py.git
 cd mcpserve-py
 pip install -e ".[dev]"
 

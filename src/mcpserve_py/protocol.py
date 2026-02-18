@@ -27,10 +27,10 @@ class RPCError:
     data: Any = None
 
     def to_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {"code": self.code, "message": self.message}
+        result: dict[str, Any] = {"code": self.code, "message": self.message}
         if self.data is not None:
-            d["data"] = self.data
-        return d
+            result["data"] = self.data
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,10 +42,10 @@ class Request:
     params: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {"jsonrpc": "2.0", "method": self.method, "id": self.id}
+        data: dict[str, Any] = {"jsonrpc": "2.0", "method": self.method, "id": self.id}
         if self.params:
-            d["params"] = self.params
-        return d
+            data["params"] = self.params
+        return data
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,10 +56,10 @@ class Notification:
     params: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {"jsonrpc": "2.0", "method": self.method}
+        data: dict[str, Any] = {"jsonrpc": "2.0", "method": self.method}
         if self.params:
-            d["params"] = self.params
-        return d
+            data["params"] = self.params
+        return data
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,12 +71,12 @@ class Response:
     error: RPCError | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {"jsonrpc": "2.0", "id": self.id}
+        data: dict[str, Any] = {"jsonrpc": "2.0", "id": self.id}
         if self.error is not None:
-            d["error"] = self.error.to_dict()
+            data["error"] = self.error.to_dict()
         else:
-            d["result"] = self.result
-        return d
+            data["result"] = self.result
+        return data
 
 
 def encode(msg: Response | Request | Notification) -> str:
@@ -90,25 +90,25 @@ def decode(raw: str) -> Request | Notification:
     Raises ValueError on invalid JSON-RPC 2.0 messages.
     """
     try:
-        data = json.loads(raw)
+        parsed = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid JSON: {exc}") from exc
 
-    if not isinstance(data, dict):
+    if not isinstance(parsed, dict):
         raise ValueError("Message must be a JSON object")
 
-    if data.get("jsonrpc") != "2.0":
+    if parsed.get("jsonrpc") != "2.0":
         raise ValueError("Missing or invalid jsonrpc version")
 
-    method = data.get("method")
+    method = parsed.get("method")
     if not isinstance(method, str):
         raise ValueError("Missing or invalid method")
 
-    params = data.get("params", {})
+    params = parsed.get("params", {})
     if not isinstance(params, dict):
         raise ValueError("Params must be an object")
 
-    msg_id = data.get("id")
+    msg_id = parsed.get("id")
     if msg_id is not None:
         if not isinstance(msg_id, (int, str)):
             raise ValueError("Invalid id type")

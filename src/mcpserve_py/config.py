@@ -6,6 +6,8 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings
 
+from mcpserve_py import __version__
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -16,7 +18,7 @@ class Settings(BaseSettings):
     db_path: Path = Path("data/mcpserve.db")
     log_level: str = "INFO"
     server_name: str = "mcpserve-py"
-    server_version: str = "0.1.0"
+    server_version: str = __version__
 
     def ensure_dirs(self) -> None:
         """Create data directories if they don't exist."""

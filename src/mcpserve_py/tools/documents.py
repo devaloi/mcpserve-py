@@ -12,6 +12,9 @@ import yaml
 
 from mcpserve_py.tools.registry import ToolRegistry
 
+SNIPPET_CONTEXT_CHARS = 50
+FRONTMATTER_DELIMITER = "---"
+
 
 def _slugify(title: str) -> str:
     """Convert a title to a filename-safe slug."""
@@ -27,14 +30,17 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
 
     Returns (metadata, content) tuple.
     """
-    if not text.startswith("---"):
+    if not text.startswith(FRONTMATTER_DELIMITER):
         return {}, text
 
-    parts = text.split("---", 2)
+    parts = text.split(FRONTMATTER_DELIMITER, 2)
     if len(parts) < 3:
         return {}, text
 
-    meta = yaml.safe_load(parts[1]) or {}
+    try:
+        meta = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError:
+        return {}, text
     content = parts[2].strip()
     return meta, content
 
@@ -42,7 +48,7 @@ def _parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
 def _render_frontmatter(meta: dict[str, Any], content: str) -> str:
     """Render metadata and content as markdown with YAML frontmatter."""
     front = yaml.dump(meta, default_flow_style=False, sort_keys=False).strip()
-    return f"---\n{front}\n---\n\n{content}\n"
+    return f"{FRONTMATTER_DELIMITER}\n{front}\n{FRONTMATTER_DELIMITER}\n\n{content}\n"
 
 
 class DocumentTools:
@@ -76,7 +82,10 @@ class DocumentTools:
         if tags:
             meta["tags"] = tags
 
-        path.write_text(_render_frontmatter(meta, content), encoding="utf-8")
+        try:
+            path.write_text(_render_frontmatter(meta, content), encoding="utf-8")
+        except (OSError, PermissionError) as exc:
+            raise OSError(f"Failed to write document '{title}': {exc}") from exc
         return json.dumps({"status": "created", "title": title, "slug": slug})
 
     def read_document(self, title: str) -> str:
@@ -87,7 +96,10 @@ class DocumentTools:
         if not path.exists():
             raise ValueError(f"Document not found: {title}")
 
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, PermissionError) as exc:
+            raise OSError(f"Failed to read document '{title}': {exc}") from exc
         meta, content = _parse_frontmatter(text)
         return json.dumps({"title": meta.get("title", title), "content": content, **meta})
 
@@ -119,8 +131,8 @@ class DocumentTools:
                 idx = content.lower().find(query_lower)
                 snippet = ""
                 if idx >= 0:
-                    start = max(0, idx - 50)
-                    end = min(len(content), idx + len(query) + 50)
+                    start = max(0, idx - SNIPPET_CONTEXT_CHARS)
+                    end = min(len(content), idx + len(query) + SNIPPET_CONTEXT_CHARS)
                     snippet = content[start:end]
                 results.append({
                     "title": meta.get("title", path.stem),

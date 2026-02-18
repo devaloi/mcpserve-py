@@ -25,6 +25,9 @@ def _is_read_only(sql: str) -> bool:
     return _MUTATION_PATTERN.search(cleaned) is None
 
 
+MAX_QUERY_ROWS = 1000
+
+
 class DatabaseTools:
     """SQLite database tools."""
 
@@ -35,17 +38,21 @@ class DatabaseTools:
         """Create a connection to the database."""
         conn = sqlite3.connect(str(self._db_path))
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 5000")
         return conn
 
     def query_database(self, sql: str, params: list[Any] | None = None) -> str:
         """Execute a read-only SQL query and return results as JSON."""
+        if not sql.strip():
+            raise ValueError("Empty SQL query")
+
         if not _is_read_only(sql):
             raise ValueError("Only SELECT queries are allowed. Mutations are rejected.")
 
         conn = self._connect()
         try:
             cursor = conn.execute(sql, params or [])
-            rows = [dict(row) for row in cursor.fetchall()]
+            rows = [dict(row) for row in cursor.fetchmany(MAX_QUERY_ROWS)]
             return json.dumps(rows, indent=2, default=str)
         finally:
             conn.close()

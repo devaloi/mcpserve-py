@@ -119,7 +119,7 @@ class MCPServer:
                 req.id,
                 {"content": [{"type": "text", "text": str(result)}], "isError": False},
             )
-        except Exception as exc:
+        except (ValueError, KeyError, RuntimeError, TypeError, OSError) as exc:
             logger.exception("Tool %s failed", name)
             return make_success_response(
                 req.id,

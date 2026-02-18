@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -16,8 +17,6 @@ class DatabaseResourceProvider:
 
     def list_resources(self) -> list[dict[str, Any]]:
         """List database schema resources."""
-        import json
-
         resources: list[dict[str, Any]] = [
             {
                 "uri": "db:///schema",
