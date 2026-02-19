@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from mcpserve_py.tools.database import DatabaseTools
+if TYPE_CHECKING:
+    from mcpserve_py.tools.database import DatabaseTools
 
 
 class DatabaseResourceProvider:

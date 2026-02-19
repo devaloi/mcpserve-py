@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Protocol
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
-
-class ToolHandler(Protocol):
-    """Protocol for tool handler callables."""
-
-    def __call__(self, **kwargs: Any) -> Any: ...
+# Tool handlers accept arbitrary keyword arguments and return any value.
+ToolHandler = Callable[..., Any]
 
 
 @dataclass(frozen=True, slots=True)

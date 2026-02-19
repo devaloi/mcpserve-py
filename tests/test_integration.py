@@ -5,8 +5,6 @@ import json
 import sqlite3
 from pathlib import Path
 
-import pytest
-
 from mcpserve_py.config import Settings
 from mcpserve_py.resources.database import DatabaseResourceProvider
 from mcpserve_py.resources.documents import DocumentResourceProvider
@@ -43,7 +41,13 @@ def _build_server(tmp_path: Path) -> tuple[MCPServer, io.StringIO, io.StringIO]:
     return server, input_buf, output_buf
 
 
-def _send(server: MCPServer, output: io.StringIO, method: str, msg_id: int, params: dict | None = None) -> dict:
+def _send(
+    server: MCPServer,
+    output: io.StringIO,
+    method: str,
+    msg_id: int,
+    params: dict | None = None,
+) -> dict:
     """Send a request and get the response."""
     from mcpserve_py.protocol import Request
 

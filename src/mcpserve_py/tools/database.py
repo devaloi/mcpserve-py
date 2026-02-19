@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from mcpserve_py.tools.registry import ToolRegistry
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from mcpserve_py.tools.registry import ToolRegistry
 
 # Pattern to detect mutation statements
 _MUTATION_PATTERN = re.compile(
@@ -99,7 +101,8 @@ class DatabaseTools:
         conn = self._connect()
         try:
             cursor = conn.execute(
-                "SELECT sql FROM sqlite_master WHERE type='table' AND sql IS NOT NULL ORDER BY name"
+                "SELECT sql FROM sqlite_master"
+                " WHERE type='table' AND sql IS NOT NULL ORDER BY name"
             )
             statements = [row["sql"] for row in cursor.fetchall()]
             return "\n\n".join(statements) if statements else "No tables found."
@@ -130,7 +133,10 @@ def register_database_tools(registry: ToolRegistry, db_path: Path) -> DatabaseTo
 
     registry.register(
         name="query_database",
-        description="Execute a read-only SQL query against the SQLite database. Only SELECT statements are allowed.",
+        description=(
+            "Execute a read-only SQL query against the SQLite database."
+            " Only SELECT statements are allowed."
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -155,7 +161,10 @@ def register_database_tools(registry: ToolRegistry, db_path: Path) -> DatabaseTo
 
     registry.register(
         name="describe_table",
-        description="Get the schema of a specific table including column names, types, and constraints.",
+        description=(
+            "Get the schema of a specific table including column names,"
+            " types, and constraints."
+        ),
         input_schema={
             "type": "object",
             "properties": {

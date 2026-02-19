@@ -9,7 +9,7 @@ description = "A Model Context Protocol server in Python — exposes database qu
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-authors = [{ name = "mcpserve-py contributors" }]
+authors = [{ name = "Jason Aloi" }]
 keywords = ["mcp", "model-context-protocol", "json-rpc", "ai", "tools"]
 classifiers = [
     "Development Status :: 3 - Alpha",

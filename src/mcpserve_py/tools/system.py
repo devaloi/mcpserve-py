@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from mcpserve_py.tools.registry import ToolRegistry
+if TYPE_CHECKING:
+    from mcpserve_py.tools.registry import ToolRegistry
 
 
 def get_datetime(tz_name: str | None = None) -> str:
@@ -18,7 +20,7 @@ def get_datetime(tz_name: str | None = None) -> str:
             raise ValueError(f"Unknown timezone: {tz_name}") from exc
         now = datetime.now(tz)
     else:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
     return json.dumps({
         "datetime": now.isoformat(),
@@ -39,7 +41,10 @@ def register_system_tools(registry: ToolRegistry) -> None:
             "properties": {
                 "timezone": {
                     "type": "string",
-                    "description": "IANA timezone name (e.g. 'America/New_York', 'Europe/London'). Defaults to UTC.",
+                    "description": (
+                        "IANA timezone name (e.g. 'America/New_York',"
+                        " 'Europe/London'). Defaults to UTC."
+                    ),
                 },
             },
         },

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from mcpserve_py.config import Settings
 from mcpserve_py.protocol import (
     ErrorCode,
     Notification,
@@ -17,6 +16,9 @@ from mcpserve_py.protocol import (
 from mcpserve_py.resources.provider import ResourceRegistry
 from mcpserve_py.tools.registry import ToolRegistry
 from mcpserve_py.transport import StdioTransport
+
+if TYPE_CHECKING:
+    from mcpserve_py.config import Settings
 
 logger = logging.getLogger(__name__)
 

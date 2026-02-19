@@ -1,6 +1,5 @@
 """Tests for MCP server dispatch."""
 
-import json
 
 from mcpserve_py.config import Settings
 from mcpserve_py.protocol import (
@@ -69,7 +68,10 @@ class TestToolsCall:
             input_schema={"type": "object", "properties": {"msg": {"type": "string"}}},
             handler=lambda msg="": f"Echo: {msg}",
         )
-        req = Request(method="tools/call", id=5, params={"name": "echo", "arguments": {"msg": "hi"}})
+        req = Request(
+            method="tools/call", id=5,
+            params={"name": "echo", "arguments": {"msg": "hi"}},
+        )
         resp = server.handle_message(req)
         assert resp is not None
         result = resp.to_dict()["result"]

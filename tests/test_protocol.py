@@ -3,9 +3,9 @@
 from mcpserve_py.protocol import (
     ErrorCode,
     Notification,
-    RPCError,
     Request,
     Response,
+    RPCError,
     decode,
     encode,
     make_error_response,
@@ -79,21 +79,21 @@ class TestDecode:
     def test_decode_invalid_json(self) -> None:
         try:
             decode("not json")
-            assert False, "Expected ValueError"
+            raise AssertionError("Expected ValueError")
         except ValueError:
             pass
 
     def test_decode_missing_jsonrpc(self) -> None:
         try:
             decode('{"method":"ping","id":1}')
-            assert False, "Expected ValueError"
+            raise AssertionError("Expected ValueError")
         except ValueError:
             pass
 
     def test_decode_missing_method(self) -> None:
         try:
             decode('{"jsonrpc":"2.0","id":1}')
-            assert False, "Expected ValueError"
+            raise AssertionError("Expected ValueError")
         except ValueError:
             pass
 

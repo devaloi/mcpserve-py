@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from mcpserve_py.tools.registry import ToolRegistry
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from mcpserve_py.tools.registry import ToolRegistry
 
 SNIPPET_CONTEXT_CHARS = 50
 FRONTMATTER_DELIMITER = "---"
@@ -73,7 +75,7 @@ class DocumentTools:
         if path.exists():
             raise ValueError(f"Document already exists: {title}")
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         meta: dict[str, Any] = {
             "title": title,
             "created": now,

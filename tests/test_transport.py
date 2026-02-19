@@ -2,7 +2,7 @@
 
 import io
 
-from mcpserve_py.protocol import Notification, Request, Response, make_success_response
+from mcpserve_py.protocol import Notification, Request, make_success_response
 from mcpserve_py.transport import StdioTransport
 
 
